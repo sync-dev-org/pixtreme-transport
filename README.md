@@ -824,7 +824,7 @@ have no field aliases. Rebuild native consumers and modules with ABI-17 headers,
 then use `require_abi()` before other operations. ABI 15 modules are rejected
 because their settings conversions can discard an explicit receipt delay.
 
-The installed conformance suite has `CONFORMANCE_REVISION == 27`, exported by
+The installed conformance suite has `CONFORMANCE_REVISION == 28`, exported by
 `pixtreme.transport`. Consumers check their expected revision during collection.
 `EntranceConformance` checks opening without a first picture, stopping its wait,
 absent snapshots until successful delivery, and fatal missing stream observations
