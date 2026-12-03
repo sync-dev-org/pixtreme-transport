@@ -18,7 +18,7 @@ For a uv project:
 uv add pixtreme-transport
 ```
 
-The core depends on `pixtreme>=2.38.0`, which the package installer resolves automatically. Module developers can install the conformance suite's pytest dependency with the `testing` extra:
+The core depends on `pixtreme>=2.40.0`, which the package installer resolves automatically. Module developers can install the conformance suite's pytest dependency with the `testing` extra:
 
 ```bash
 pip install 'pixtreme-transport[testing]'
@@ -284,7 +284,7 @@ Create `tools` to obtain CMake and Ninja through Conan:
 
 ```ini
 [tool_requires]
-!(cmake/*|ninja/*): cmake/3.31.12, ninja/1.13.2
+!(cmake/*|ninja/*): cmake/4.4.4, ninja/1.13.2
 ```
 
 Add `VirtualBuildEnv` and `VirtualRunEnv` to the consumer's `generators`, next
