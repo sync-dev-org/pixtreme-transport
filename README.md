@@ -18,7 +18,7 @@ For a uv project:
 uv add pixtreme-transport
 ```
 
-The core depends on `pixtreme>=2.40.0`, which the package installer resolves automatically. Module developers can install the conformance suite's pytest dependency with the `testing` extra:
+The core depends on `pixtreme>=3.2.1`, which the package installer resolves automatically. Module developers can install the conformance suite's pytest dependency with the `testing` extra:
 
 ```bash
 pip install 'pixtreme-transport[testing]'
@@ -149,12 +149,12 @@ mkdir -p "$CONAN_HOME"
 wheel runtime lower bound, wheel hash, and SDK archive's public URL and SHA256.
 The core recipe's default `from_source=False` downloads and verifies the public
 SDK without compiling it. Both core and pixtreme use `shared=True`; core requires
-pixtreme at the recorded build SDK version or later. The default SDK package
+pixtreme at or above the recorded build SDK version, without an upper bound. The default SDK package
 identity depends only on OS and architecture. The consumer's dependency graph
 contains the two shared SDKs and excludes CUDA build components and Catch2.
 
 Create `conanfile.py` in your consumer directory, replacing `X.Y.Z` with your
-chosen core minimum:
+tested core version:
 
 ```python
 from conan import ConanFile
@@ -311,7 +311,7 @@ build\example.exe
 
 The SDK installs `bin/pixtreme_transport-17.dll` and
 `lib/pixtreme_transport.lib` below `pixtreme/transport`; pixtreme supplies its
-own `bin/pixtreme-2.dll`. Conan's run environment supplies both DLL directories
+own `bin/pixtreme-3.dll`. Conan's run environment supplies both DLL directories
 for this standalone example. A deployed application chooses its own DLL
 layout and search setup and keeps one core and one pixtreme per process.
 Call `pixtreme::transport::require_abi()` before other core operations, or
