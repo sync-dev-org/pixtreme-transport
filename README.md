@@ -18,7 +18,7 @@ For a uv project:
 uv add pixtreme-transport
 ```
 
-The core depends on `pixtreme>=3.2.1`, which the package installer resolves automatically. Module developers can install the conformance suite's pytest dependency with the `testing` extra:
+The core depends on `pixtreme>=3.2.1`, which the package installer resolves automatically. Module developers can install the conformance suite's NumPy and pytest dependencies with the `testing` extra:
 
 ```bash
 pip install 'pixtreme-transport[testing]'
@@ -545,7 +545,7 @@ import pixtreme.transport
 print(pixtreme.transport.get_cmake_dir())
 ```
 
-Importing `pixtreme.transport` also imports pixtreme and CuPy. If your build environment cannot load them, for example a container user without a writable home directory, read the same directory of the installed wheel from the package metadata instead:
+Importing `pixtreme.transport` also imports pixtreme. If your build environment cannot load it, read the same directory of the installed wheel from the package metadata instead:
 
 ```python
 import importlib.metadata
@@ -654,6 +654,16 @@ Readiness records producer completion and queues repeatable waits on consumer CU
 `pixtreme_transport_collect_completed` releases completed ordinary owners without waiting. Owners with `PIXTREME_TRANSPORT_OWNER_DEFER_COLLECTION` retain their callback and context until `pixtreme_transport_collect_completed_explicit`, wherever their last reference is released. Native collection and ordinary handle release never invoke these callbacks; the explicit collector satisfies their cleanup requirements and receives any callback failure through its status and error outputs. A failed callback is never invoked again. Older owner descriptors default to flags zero, whose final release still invokes the callback on that thread.
 
 The serialization C API is in `<pixtreme/transport/c/serialization.h>`. Immutable target, decision and inspection handles describe wire layouts without consuming pixels or waiting for readiness. Inspection entries expose typed scalar, string, array and plane-shape views; retaining an inspection keeps its views alive independently of the decision. Decisions bind source metadata and the lender's layout, and can be reused with other frame handles and allocations that match them.
+
+Python's `serialization.execute(frame, decision, destination, *, stream=None)`
+and `TransportFrame.capture(image, timing, producer_stream=None)` use the input
+image device's default CUDA stream when no stream is supplied. They do not
+consult CuPy's current stream or device. Pass another library's stream explicitly
+when its work must precede serialization or capture. Explicit streams accept
+nonnegative integer CUDA handles and version 0 `__cuda_stream__` objects, as in
+`entrance.convert`. Stream objects remain retained until the submitted work
+finishes; callers must keep raw CUDA handles alive themselves. The constructor
+and `replace` keep existing storage-use records when `producer_stream=None`.
 
 Luma-only float32 frames with Y or YA channels are accepted as gray sources.
 The effective view reports `source_representation="gray"` and starts its operations
