@@ -18,7 +18,7 @@ For a uv project:
 uv add pixtreme-transport
 ```
 
-The core depends on `pixtreme>=3.2.1`, which the package installer resolves automatically. Module developers can install the conformance suite's NumPy and pytest dependencies with the `testing` extra:
+The core depends on `pixtreme>=3.3.0`, which the package installer resolves automatically. Module developers can install the conformance suite's NumPy and pytest dependencies with the `testing` extra:
 
 ```bash
 pip install 'pixtreme-transport[testing]'
