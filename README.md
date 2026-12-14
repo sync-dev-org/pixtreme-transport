@@ -18,7 +18,7 @@ For a uv project:
 uv add pixtreme-transport
 ```
 
-The core depends on `pixtreme>=3.5.0`, which the package installer resolves automatically. Module developers can install the conformance suite's NumPy and pytest dependencies with the `testing` extra:
+The core depends on `pixtreme>=3.8.1`, which the package installer resolves automatically. Module developers can install the conformance suite's NumPy and pytest dependencies with the `testing` extra:
 
 ```bash
 pip install 'pixtreme-transport[testing]'
@@ -471,15 +471,15 @@ the list and the `module-not-found` result for names absent from it.
 ### Build and test from source
 
 Provide Python 3.12 or later, a C++20 compiler, GitHub CLI authentication for the
-shared recipes, uv and the pinned Conan CLI. Linux development requires GCC 14;
-Ubuntu's official `g++-14` package supplies `gcc-14` and `g++-14`. The development
-profile `linux-gcc-14` selects those executables by default. Set `CC` and `CXX`
-to use another GCC 14 installation. The profile passes the selected C++ compiler
-to CMake as `CMAKE_CUDA_HOST_COMPILER` through
-`tools.cmake.cmaketoolchain:extra_variables`. Its build environment also sets
-`CUDAHOSTCXX` to the same compiler for CMake configurations that invoke nvcc
-without the Conan toolchain. CMake and Ninja come from Conan's
-`cpp/conan/profiles/tools`; do not install them on the host or through pip.
+shared recipes, uv and the pinned Conan CLI. The Linux development profile
+`linux-gcc-14` selects `gcc-14` and `g++-14`, both supplied by Ubuntu's official
+`g++-14` package. To use another GCC 14 installation, put its `gcc-14` and
+`g++-14` on `PATH`. The profile sets CMake's `CMAKE_CUDA_HOST_COMPILER` to the
+selected C++ compiler through `tools.cmake.cmaketoolchain:extra_variables`. Its
+build environment also sets `CUDAHOSTCXX` to the same compiler for CMake
+configurations that invoke nvcc without the Conan toolchain. CMake and Ninja
+come from Conan's `cpp/conan/profiles/tools`; do not install them on the host
+or through pip.
 [ashiba](https://github.com/sync-dev-org/ashiba) prepares the C and C++
 dependencies from the inputs in `[tool.ashiba]` of `python/pyproject.toml`,
 both in the Python build backend and through its command.
@@ -515,7 +515,7 @@ and before a release. Performance tests remain opt-in with `-m performance`.
 For a standalone C++ build, start at the repository root:
 
 ```bash
-uvx ashiba@0.8.0 prepare python --purpose cpp --remote-binaries
+uvx ashiba@0.11.0 prepare python --purpose cpp --remote-binaries
 . ./build/cpp/conanbuild.sh
 preset=$(python3 -c 'import json; print(json.load(open("build/cpp/CMakePresets.json"))["configurePresets"][0]["name"])')
 cd cpp
@@ -529,7 +529,7 @@ output has its own preset name.
 
 For C++ tests, run `prepare-tests.py` as above, then prepare a separate output from
 the repository root with
-`uvx ashiba@0.8.0 prepare python --purpose test --mode offline --output "$PWD/build/cpp-tests"`.
+`uvx ashiba@0.11.0 prepare python --purpose test --mode offline --output "$PWD/build/cpp-tests"`.
 Activate that output's `conanbuild.sh`, read its preset name as above, and configure
 with `cmake --preset "$preset" -DTRANSPORT_BUILD_TESTS=ON`. Build with
 `cmake --build --preset "$preset" --parallel <parallel-jobs>`, and run
@@ -537,7 +537,7 @@ with `cmake --preset "$preset" -DTRANSPORT_BUILD_TESTS=ON`. Build with
 
 For Windows source builds, create the checkout with `git clone --config core.autocrlf=false --config core.symlinks=true <repository-url>`. This preserves the license file bytes and keeps `python/LICENSE` and `python/README.md` as symbolic links to the root `LICENSE` and `README.md`, which the wheel ships as its license and description. Creating symbolic links on Windows needs permission to do so (for example, Developer Mode). Before building, check that `python/LICENSE` is a symbolic link; a plain file containing `../LICENSE` produces a wheel with the wrong license text.
 
-On Windows use cmd, run `uvx ashiba@0.8.0 prepare python --purpose cpp --remote-binaries`,
+On Windows use cmd, run `uvx ashiba@0.11.0 prepare python --purpose cpp --remote-binaries`,
 then `call build\cpp\conanbuild.bat` in that same cmd process. Change to
 `cpp` and use the generated preset's configure and build commands. Stop the batch
 on any failure. When MSVC is selected, the generated environment includes its
@@ -548,10 +548,10 @@ before the `uv pip install` command above.
 Preparation uses one Conan home per checkout, `build/conan-home`, with the
 packages below it. To use another location, set the absolute paths
 `ASHIBA_CONAN_HOME` and, for separate package storage, `ASHIBA_PACKAGE_STORAGE`
-to the same values for preparation, builds and tests. ashiba 0.8.0 leaves
-`global.conf` unchanged when its effective package storage already resolves to
-the selected directory, and updates only declared, enabled remotes whose policy
-differs. A shared Conan home can be reused sequentially; concurrent use of a
+to the same values for preparation, builds and tests. When you select a Conan
+home and omit the package storage, ashiba uses that home's effective storage
+and leaves `global.conf` unchanged. It updates only declared, enabled remotes
+whose policy differs. A shared Conan home can be reused sequentially; concurrent use of a
 shared home is outside ashiba's supported scope. Use a fresh build directory
 after changing these locations. Select other profiles with `ASHIBA_HOST_PROFILE` and
 `ASHIBA_BUILD_PROFILE`.
