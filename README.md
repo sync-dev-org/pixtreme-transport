@@ -18,7 +18,7 @@ For a uv project:
 uv add pixtreme-transport
 ```
 
-The core depends on `pixtreme>=3.3.0`, which the package installer resolves automatically. Module developers can install the conformance suite's NumPy and pytest dependencies with the `testing` extra:
+The core depends on `pixtreme>=3.5.0`, which the package installer resolves automatically. Module developers can install the conformance suite's NumPy and pytest dependencies with the `testing` extra:
 
 ```bash
 pip install 'pixtreme-transport[testing]'
@@ -471,7 +471,14 @@ the list and the `module-not-found` result for names absent from it.
 ### Build and test from source
 
 Provide Python 3.12 or later, a C++20 compiler, GitHub CLI authentication for the
-shared recipes, uv and the pinned Conan CLI. CMake and Ninja come from Conan's
+shared recipes, uv and the pinned Conan CLI. Linux development requires GCC 14;
+Ubuntu's official `g++-14` package supplies `gcc-14` and `g++-14`. The development
+profile `linux-gcc-14` selects those executables by default. Set `CC` and `CXX`
+to use another GCC 14 installation. The profile passes the selected C++ compiler
+to CMake as `CMAKE_CUDA_HOST_COMPILER` through
+`tools.cmake.cmaketoolchain:extra_variables`. Its build environment also sets
+`CUDAHOSTCXX` to the same compiler for CMake configurations that invoke nvcc
+without the Conan toolchain. CMake and Ninja come from Conan's
 `cpp/conan/profiles/tools`; do not install them on the host or through pip.
 [ashiba](https://github.com/sync-dev-org/ashiba) prepares the C and C++
 dependencies from the inputs in `[tool.ashiba]` of `python/pyproject.toml`,
