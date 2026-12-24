@@ -18,7 +18,7 @@ For a uv project:
 uv add pixtreme-transport
 ```
 
-The core depends on `pixtreme>=3.10.0`, which the package installer resolves automatically. Module developers can install the conformance suite's NumPy and pytest dependencies with the `testing` extra:
+The core depends on `pixtreme>=3.10.2`, which the package installer resolves automatically. Module developers can install the conformance suite's NumPy and pytest dependencies with the `testing` extra:
 
 ```bash
 pip install 'pixtreme-transport[testing]'
@@ -515,7 +515,7 @@ and before a release. Performance tests remain opt-in with `-m performance`.
 For a standalone C++ build, start at the repository root:
 
 ```bash
-uvx ashiba@0.19.0 prepare python --purpose cpp --remote-binaries
+uvx ashiba@0.20.2 prepare python --purpose cpp --remote-binaries
 . ./build/cpp/conanbuild.sh
 preset=$(python3 -c 'import json; print(json.load(open("build/cpp/CMakePresets.json"))["configurePresets"][0]["name"])')
 cd cpp
@@ -529,7 +529,7 @@ output has its own preset name.
 
 For C++ tests, run `prepare-tests.py` as above, then prepare a separate output from
 the repository root with
-`uvx ashiba@0.19.0 prepare python --purpose test --mode offline --output "$PWD/build/cpp-tests"`.
+`uvx ashiba@0.20.2 prepare python --purpose test --mode offline --output "$PWD/build/cpp-tests"`.
 Activate that output's `conanbuild.sh`, read its preset name as above, and configure
 with `cmake --preset "$preset" -DTRANSPORT_BUILD_TESTS=ON`. Build with
 `cmake --build --preset "$preset" --parallel <parallel-jobs>`, and run
@@ -537,7 +537,7 @@ with `cmake --preset "$preset" -DTRANSPORT_BUILD_TESTS=ON`. Build with
 
 For Windows source builds, create the checkout with `git clone --config core.autocrlf=false --config core.symlinks=true <repository-url>`. This preserves the license file bytes and keeps `python/LICENSE` and `python/README.md` as symbolic links to the root `LICENSE` and `README.md`, which the wheel ships as its license and description. Creating symbolic links on Windows needs permission to do so (for example, Developer Mode). Before building, check that `python/LICENSE` is a symbolic link; a plain file containing `../LICENSE` produces a wheel with the wrong license text.
 
-On Windows use cmd, run `uvx ashiba@0.19.0 prepare python --purpose cpp --remote-binaries`,
+On Windows use cmd, run `uvx ashiba@0.20.2 prepare python --purpose cpp --remote-binaries`,
 then `call build\cpp\conanbuild.bat` in that same cmd process. Change to
 `cpp` and use the generated preset's configure and build commands. Stop the batch
 on any failure. When MSVC is selected, the generated environment includes its
