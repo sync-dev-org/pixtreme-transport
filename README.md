@@ -893,7 +893,7 @@ have no field aliases. Rebuild native consumers and modules with ABI-17 headers,
 then use `require_abi()` before other operations. ABI 15 modules are rejected
 because their settings conversions can discard an explicit receipt delay.
 
-The installed conformance suite has `CONFORMANCE_REVISION == 28`, exported by
+The installed conformance suite has `CONFORMANCE_REVISION == 29`, exported by
 `pixtreme.transport`. Consumers check their expected revision during collection.
 `EntranceConformance` checks opening without a first picture, stopping its wait,
 absent snapshots until successful delivery, and fatal missing stream observations
@@ -904,6 +904,13 @@ The core supplies no codec-name enumeration and does not restrict its spelling; 
 the decoder supplies it. The suite checks its exact boolean type and value when
 present and rejects adding or dropping the key relative to the fixture.
 The `slice_type` and `nal_unit_type` fields remain paired when supplied.
+The input module sets the optional CPU boolean `side_data["corrupted"]`.
+`True` means missing or damaged input may have affected this picture.
+`False` means the input module checks for damage and is unaware of any
+effect on this picture, which may still be damaged. An absent key means
+the input supplied no flag. The suite checks the flag's exact type,
+value and presence against the source fixture. Modules that set this key
+require `pixtreme-transport>=0.82.0`.
 `ExitConformance` adds the `frame-selection` and `receipt-time` scenes to check
 settings acceptance, configuration errors and fatal receipt-time absence.
 The `periodless` scene checks FIFO waits without repeats, input EOF, stopping
