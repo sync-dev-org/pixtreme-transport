@@ -712,6 +712,38 @@ The sending thread selects one picture according to its selection mode for each 
 
 The exit C API is in `<pixtreme/transport/c/exit.h>`. Modules register size-prefixed callback tables for target lifecycle, encode and send; core owns one sending thread, pacing, caller-buffer acquisition and completion tracking. Native frame transforms register `run`, serialization transforms register a non-consuming `prepare`, and native send clocks register both monotonic-time operations. All tables retain their optional context owner. Immutable settings and inspection handles expose audio policy and separate video/audio completion coordinates.
 
+Use the session's retained pixtreme stream for pixel operations.
+`Entrance::processing_stream_handle()`, `Exit::processing_stream_handle()` and
+`Exit::sending_stream_handle()` each return an owning `pixtreme::stream`.
+In C, call `pixtreme_transport_entrance_processing_stream_handle`,
+`pixtreme_transport_exit_processing_stream_handle` or
+`pixtreme_transport_exit_sending_stream_handle`. Pass the returned
+`pixtreme_stream_t*` directly to operations such as `pixtreme_frame_create`
+and return your reference with `pixtreme_stream_release`. The stream and its
+pixel allocations can outlive the closed session. Close the session from
+its lifecycle caller as usual.
+
+In C++, keep the returned stream in a shared owner when calling transport
+operations that take a native CUDA handle and its owner separately.
+
+```cpp
+namespace pt = pixtreme::transport;
+auto stream = std::make_shared<pixtreme::stream>(source.processing_stream_handle());
+auto raw = reinterpret_cast<std::uintptr_t>(pixtreme::cuda::stream_get_native(*stream));
+auto pixels = pixtreme::frame::create(description, nullptr, stream->get());
+auto converted = pt::entrance::convert(std::move(surface), timing, raw, stream);
+auto copy = pt::TransportFrame::capture(image, timing, {}, {}, {}, raw, image_owner, stream);
+
+auto output_stream = std::make_shared<pixtreme::stream>(target.processing_stream_handle());
+auto output_raw = reinterpret_cast<std::uintptr_t>(pixtreme::cuda::stream_get_native(*output_stream));
+auto result = pt::serialization::execute(frame, decision, destination, output_raw, output_stream);
+```
+
+The integer-only getters still supply native handles for SDK calls, waits and
+use recording. In Python, pass a stream object for non-default pixel work.
+Pixtreme rejects non-default integer handles for such work when it requires an
+owner. Default integer handles `0`, `1` and `2` can be used without an owner.
+
 A sending hook or a direct release on the sender cannot join or close its own exit. Keep the exit alive and retry from the lifecycle caller after the enclosing operation returns. See `c/owner.h` for the same-session rule, including nested module calls and SDK input publication.
 
 Encode and transform results carry owner references and opaque module contexts; serialization results use the existing typed C result handle. These references survive core GPU work and known encoder/SDK reads, including failures. A successful synchronous send reports both completions; asynchronous senders report video and audio separately using the ticket. Cancellation first stops admission and records a fatal failure, then requires the module's explicit proof that all admitted external reads and callbacks have ended. A stop request or failure alone is no such proof. Close finishes core workers, joins module reads and callbacks, finishes GPU work and returns retained loans before closing the target. It leaves the caller's buffer open. Derived C++ modules keep the same hook interface through the header-only `session::Exit`, `FrameTransform`, `SerializationTransform` and `SendClock` bases.
@@ -928,6 +960,8 @@ with a new session identity. The sink owns no picture, GPU storage or SDK loan.
 Import `pixtreme.transport.native` explicitly when an extension needs `export_handle(value)` or `import_handle(capsule)`. Ordinary `import pixtreme.transport` loads neither this bridge nor the shared library. Extensions use the capsule names in `<pixtreme/transport/c/python.h>` and the C API instead of registering, casting or inheriting the core's C++ types in a binding framework.
 
 Each exported capsule owns one C handle reference. `import_handle` checks the name, native ABI and handle kind, retains independently, and leaves the capsule usable. Its returned value survives destruction of the capsule. A module that borrows a capsule pointer and uses it later must retain its own reference and release it after its final use. Keep the GIL while creating or using Python objects and capsules; native callbacks use retained C handles. Owners requiring Python cleanup use `PIXTREME_TRANSPORT_OWNER_DEFER_COLLECTION` and GIL-held explicit collection.
+
+C++ extensions can pass a borrowed timing handle to `FrameTiming::from_native(handle)`. The returned value retains its own reference.
 
 The bridge supports frames, completion signals, frame buffers, exit settings, entrance and exit sessions, number scopes, timing, ancillary items/data, frame audio, stream information/snapshots and frame items. Buffers share the same queue; frames share their allocation and completion. Exporting mutable exit settings captures their current values; importing creates independent mutable settings. Small record-only values travel in their enclosing C handle information.
 
