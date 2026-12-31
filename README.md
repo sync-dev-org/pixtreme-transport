@@ -867,6 +867,17 @@ range, discontinuity and cadence changes. The same fields are available through
 rule. Output media time and audio sample counts always count sent nominal periods,
 independently of F and the playout times.
 
+`audio.max_audio_wait_ms` limits the wait for missing PCM from picture selection,
+including preparation and pacing. The default is one nominal output period.
+Zero skips the wait. With core pacing, both FIFO and receipt scheduling stop
+waiting earlier if needed to meet the next scheduled selection. The sender
+measures the previous new picture with audio from the end of its PCM wait
+through PCM resolution, submission and completion. It reserves that duration
+for the next send, excluding the wait itself. Each open starts with a zero
+estimate. At the deadline the sender uses all available PCM and fills only
+missing samples with silence. SDK and periodless outputs use the selection
+budget alone.
+
 
 Call `Exit.take_drops()` to drain the sender's expiry records into immutable
 `FrameDropRecords` (`pixtreme_transport_exit_take_drops` in C). Each record exposes
