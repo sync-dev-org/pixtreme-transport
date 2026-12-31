@@ -839,14 +839,30 @@ A receipt-scheduled output reports fatal `receipt-time-unavailable` for a pictur
 without that observation, before accepting or sending it. Synthetic pictures
 without receipt observations can use FIFO.
 
-Each picture k is eligible on `[s_k, s_(k+1))`, including the start and excluding
-its end. Missing input numbers still have nominal scheduled times. Each cycle
-selects at most one unsent eligible picture, leaves future pictures queued and
-expires pictures whose intervals have ended. An empty interval repeats the last
-picture with silence; expired pictures lose their audio and ancillary data
-together without advancing accepted-frame counts or completion coordinates.
-A late sender skips elapsed intervals and continues at the current interval.
-Input receipt + D is not a second deadline. There is no later-slot rescue.
+Use one producer thread and increasing input numbers within each scope.
+In cycle j, from `s_j` inclusive to `s_(j+1)` exclusive, the exit picks the
+highest unsent number in `[j-2, j]` on the active schedule. It keeps future
+pictures and removes older pictures with their audio and side data. Drops
+do not advance acceptance or completion. With no candidate, the exit repeats
+its last picture with silence or waits for its first picture. A late sender
+skips elapsed cycles. Selecting picture 10 in cycle 11 leaves cycle 12 next.
+
+Immediately after putting a picture, call `Exit.query_schedule(last_put,
+processing_time_ns)` with that picture's InputNumber and a nonnegative estimate
+for the next picture. C++ returns an optional ScheduleForecast and Python
+returns ScheduleForecast or None. In C use `pixtreme_transport_exit_query_schedule`
+and check `available`. A forecast requires an open, matching receipt schedule
+with at least one decision since the last reset. FIFO, a different scope or
+frame period, and a sender that has finished or failed yield no forecast,
+even before close.
+
+`missed_own_cycle` stays true even if the picture was picked late. If true,
+the producer may skip pending pictures below `first_number` before processing
+the next one. Stop at a scope change, a discontinuity or the last waiting
+picture. The forecast includes unfinished cycles starting exactly at the
+estimated completion time. It never changes pacing or selects a picture.
+In selected schedule records, `decided_at_ns >= valid_until_ns` identifies a
+late selection. The recorded bounds describe the picture's nominal cycle.
 
 F smooths receipt jitter and follows input progression with normal corrections
 bounded by `max_phase_step_ms` per cycle (default 5 ms). A normal correction
