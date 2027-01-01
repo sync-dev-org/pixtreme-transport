@@ -804,15 +804,23 @@ C++ uses `session::FrameSelectionMode::fifo` and
 `PIXTREME_TRANSPORT_FRAME_SELECTION_FIFO` and
 `PIXTREME_TRANSPORT_FRAME_SELECTION_RECEIPT_SCHEDULE` in
 `pixtreme_transport_exit_settings_options.frame_selection`; the same options
-record also carries `max_phase_step_ms` and the optional `has_delay_frames` /
-`delay_frames` pair. An explicit presence flag requires the complete value field.
+record also carries `max_phase_step_ms` and two optional delays:
+`has_delay_frames` / `delay_frames` and `has_delay_ns` / `delay_ns`. An explicit
+presence flag requires the complete value field.
 
-For receipt scheduling, choose the delay `delay_frames` N, caller buffer capacity
-M and nominal frame period T. M counts waiting pictures and excludes the retained
-picture used for repeats. N must be a positive integer no greater than M;
-omitting it uses M. Other selection modes reject an explicit delay. The
-scheduling delay is D = N × T: N = 2 at 25 fps gives D = 80 ms, including when
-M = 3. Extra storage retains early pictures without increasing the delay.
+For receipt scheduling, choose the delay D, caller buffer capacity M and nominal
+frame period T. M counts waiting pictures and excludes the retained picture used
+for repeats. Set at most one of these delays; setting both is a configuration
+error, and omitting both gives D = M × T:
+
+- `delay_frames` N, an integer from 1 through M, gives D = N × T: N = 2 at
+  25 fps gives D = 80 ms, including when M = 3.
+- `delay_ns`, an integer number of nanoseconds from 1 through M × T, is D
+  itself: 50,050,000 at 30000/1001 fps is one and a half periods.
+
+Other selection modes reject both delays. The core keeps the caller's `delay_ns`
+when an output module renegotiates its settings. Extra storage retains early
+pictures without increasing an explicit delay.
 For input number k, define media time `x_k = (k - k0) * T`. The exit estimates
 a local monotonic mapping F from input numbers and receipt observations, then
 selects on `s_k = F(x_k) + D`. This estimates input progression and does not
@@ -872,7 +880,7 @@ input and sender lateness retain the last estimated progression. Persistent
 receipt steps, input restarts, numbering-scope changes and cadence changes replace
 the one mapping for unsent work, without retaining predecessor mappings or
 rewinding consumed input numbers. A reset does not receive normal correction a
-second time in the same cycle. D remains N*T throughout.
+second time in the same cycle. D keeps the value set by the exit settings throughout.
 
 `Exit.inspection` exposes `frame_selection`, `schedule_scope`,
 `phase_correction_ms`, optional `receipt_error_ms` and `schedule_reanchor_count`.
@@ -911,7 +919,7 @@ Use the following settings when moving output consumers to native ABI 17:
 | Removed setting | Current configuration |
 | --- | --- |
 | `follow_input` | Select `frame_selection`: `FIFO` for queue order, or `RECEIPT_SCHEDULE` for a receipt grid on a core-paced output. |
-| `target_buffer_wait_ms` | Set `delay_frames` N and buffer capacity M independently; D = N × T, with 1 ≤ N ≤ M. Omission uses M. |
+| `target_buffer_wait_ms` | Set the delay and buffer capacity M independently: `delay_frames` N (D = N × T, 1 ≤ N ≤ M) or `delay_ns`. Omitting both uses N = M. |
 | `max_follow_step_ms` | Set `max_phase_step_ms`, the maximum receipt-phase change per period. |
 
 Read `phase_correction_ms` and `receipt_error_ms` for receipt-grid observations.
